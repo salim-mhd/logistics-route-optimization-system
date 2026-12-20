@@ -151,6 +151,28 @@ export const DeliveriesTab: React.FC<DeliveriesTabProps> = ({
       render: (d) => <span className="font-mono font-semibold text-text-primary">{d.trackingCode}</span>,
     },
     {
+      key: 'endpoints',
+      header: 'Route',
+      filterValue: (d) =>
+        `${d.sourceHub?.code ?? ''} ${d.sourceHub?.city ?? ''} ${d.destinationHub?.code ?? ''} ${d.destinationHub?.city ?? ''}`,
+      sortValue: (d) =>
+        `${d.sourceHub?.city ?? d.sourceHub?.code ?? ''}->${
+          d.destinationHub?.city ?? d.destinationHub?.code ?? ''
+        }`,
+      render: (d) => (
+        <div className="flex flex-col">
+          <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-text-primary">
+            {d.sourceHub?.code ?? '—'}
+            <ArrowRight className="h-3.5 w-3.5 text-text-muted" />
+            {d.destinationHub?.code ?? '—'}
+          </span>
+          <span className="text-[11px] text-text-muted">
+            {d.sourceHub?.city ?? '—'} to {d.destinationHub?.city ?? '—'}
+          </span>
+        </div>
+      ),
+    },
+    {
       key: 'route',
       header: 'Assigned Optimal Path',
       filterValue: (d) =>
