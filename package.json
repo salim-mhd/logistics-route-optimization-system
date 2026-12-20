@@ -1,0 +1,21 @@
+{
+  "name": "logistics-route-optimization-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack Logistics Route Optimization System split into client/ and server/ for deployment.",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "dev": "npm --prefix server run dev",
+    "dev:all": "trap 'kill 0' INT TERM; npm --prefix server run dev & npm --prefix client run dev & wait",
+    "both": "npm run dev:all",
+    "build:server": "npm --prefix server run build",
+    "build:client": "npm --prefix client run build",
+    "build": "npm run build:server && npm run build:client",
+    "start": "npm --prefix server run start",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server run test",
+    "typecheck": "npm --prefix server run typecheck"
+  }
+}
