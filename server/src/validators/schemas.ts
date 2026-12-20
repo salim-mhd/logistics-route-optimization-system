@@ -61,6 +61,8 @@ export const createRouteSchema = z.object({
 });
 
 export const updateRouteSchema = z.object({
+  sourceHub: z.string().trim().min(1).optional(),
+  destinationHub: z.string().trim().min(1).optional(),
   distance: z.coerce.number().positive().optional(),
   travelTime: z.coerce.number().positive().optional(),
   fuelCost: z.coerce.number().min(0).optional(),

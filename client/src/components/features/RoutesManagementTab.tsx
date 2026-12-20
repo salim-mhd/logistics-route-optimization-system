@@ -93,6 +93,8 @@ export const RoutesManagementTab: React.FC<RoutesManagementTabProps> = ({
         await apiRequest(`/routes/${editingRoute.id}`, {
           method: 'PATCH',
           body: JSON.stringify({
+            sourceHub: form.sourceHub,
+            destinationHub: form.destinationHub,
             distance: Number(form.distance),
             travelTime: Number(form.travelTime),
             fuelCost: Number(form.fuelCost),
@@ -100,9 +102,7 @@ export const RoutesManagementTab: React.FC<RoutesManagementTabProps> = ({
             reason: form.reason.trim(),
           }),
         });
-        onSuccess(
-          `Route ${editingRoute.sourceHub.code} → ${editingRoute.destinationHub.code} updated.`
-        );
+        onSuccess(`Route ${form.sourceHub} → ${form.destinationHub} updated.`);
       } else {
         await apiRequest('/routes', {
           method: 'POST',
@@ -274,7 +274,7 @@ export const RoutesManagementTab: React.FC<RoutesManagementTabProps> = ({
               <Pencil className="h-3.5 w-3.5" />
             </CommonButton>
           )}
-          {isAdmin && (
+          {canMutate && (
             <CommonButton
               size="sm"
               variant="danger-ghost"
@@ -358,7 +358,6 @@ export const RoutesManagementTab: React.FC<RoutesManagementTabProps> = ({
             label="Source Hub"
             required
             searchable
-            disabled={Boolean(editingRoute)}
             options={hubOptions}
             value={form.sourceHub}
             onChange={(v) => setForm((f) => ({ ...f, sourceHub: v }))}
@@ -367,7 +366,6 @@ export const RoutesManagementTab: React.FC<RoutesManagementTabProps> = ({
             label="Destination Hub"
             required
             searchable
-            disabled={Boolean(editingRoute)}
             options={hubOptions}
             value={form.destinationHub}
             onChange={(v) => setForm((f) => ({ ...f, destinationHub: v }))}

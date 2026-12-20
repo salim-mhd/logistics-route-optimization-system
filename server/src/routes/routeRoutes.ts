@@ -23,6 +23,6 @@ router.patch(
   validateRequest({ body: updateRouteSchema }),
   routeController.updateRoute
 );
-router.delete('/:id', authorize('ADMIN'), routeController.deleteRoute);
+router.delete('/:id', authorize('ADMIN', 'DISPATCHER'), routeController.deleteRoute);
 
 export default router;

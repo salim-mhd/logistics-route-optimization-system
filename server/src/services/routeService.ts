@@ -19,6 +19,8 @@ export interface CreateRouteInput {
 }
 
 export interface UpdateRouteInput {
+  sourceHub?: string;
+  destinationHub?: string;
   distance?: number;
   travelTime?: number;
   fuelCost?: number;
@@ -116,10 +118,61 @@ export class RouteService {
   }
 
   async updateRoute(id: string, input: UpdateRouteInput, actor = 'system') {
-    const updated = await routeRepository.updateById(id, {
-      ...input,
+    const existingRoute = await routeRepository.findById(id);
+    if (!existingRoute) {
+      throw AppError.notFound('Route not found', 'ROUTE_NOT_FOUND');
+    }
+
+    const { sourceHub: srcInput, destinationHub: dstInput, ...rest } = input;
+    const patch: Record<string, unknown> = {
+      ...rest,
       lastUpdatedBy: actor,
-    });
+    };
+
+    if (srcInput !== undefined || dstInput !== undefined) {
+      const currentSrcId = String(
+        (existingRoute.sourceHub as { _id?: Types.ObjectId })._id ?? existingRoute.sourceHub
+      );
+      const currentDstId = String(
+        (existingRoute.destinationHub as { _id?: Types.ObjectId })._id ??
+          existingRoute.destinationHub
+      );
+
+      const [source, destination] = await Promise.all([
+        srcInput ? hubRepository.findByIdOrCode(srcInput) : hubRepository.findById(currentSrcId),
+        dstInput ? hubRepository.findByIdOrCode(dstInput) : hubRepository.findById(currentDstId),
+      ]);
+
+      if (!source) {
+        throw AppError.notFound(`Source hub '${srcInput}' not found`, 'HUB_NOT_FOUND');
+      }
+      if (!destination) {
+        throw AppError.notFound(`Destination hub '${dstInput}' not found`, 'HUB_NOT_FOUND');
+      }
+      if (String(source._id) === String(destination._id)) {
+        throw AppError.badRequest(
+          'Source hub and destination hub cannot be the same',
+          undefined,
+          'SELF_LOOP_NOT_ALLOWED'
+        );
+      }
+
+      const duplicate = await routeRepository.findByPair(
+        String(source._id),
+        String(destination._id)
+      );
+      if (duplicate && String(duplicate._id) !== id) {
+        throw AppError.conflict(
+          `A route from ${source.code} to ${destination.code} already exists`,
+          'ROUTE_EXISTS'
+        );
+      }
+
+      patch.sourceHub = source._id;
+      patch.destinationHub = destination._id;
+    }
+
+    const updated = await routeRepository.updateById(id, patch);
     if (!updated) {
       throw AppError.notFound('Route not found', 'ROUTE_NOT_FOUND');
     }
