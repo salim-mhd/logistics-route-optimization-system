@@ -40,7 +40,9 @@ export const TrafficControlTab: React.FC<TrafficControlTabProps> = ({
       routes.map((r) => ({
         value: r.id,
         label: `${r.sourceHub.code} → ${r.destinationHub.code}`,
-        subLabel: `${r.trafficMultiplier}x · ${r.isBlocked ? 'BLOCKED' : 'Active'} · ${r.travelTime} min base`,
+        subLabel: `${r.sourceHub.city} → ${r.destinationHub.city} · ${r.trafficMultiplier}x · ${
+          r.isBlocked ? 'BLOCKED' : 'Active'
+        } · ${r.travelTime} min base`,
       })),
     [routes]
   );
