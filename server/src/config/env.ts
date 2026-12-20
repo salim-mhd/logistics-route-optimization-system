@@ -6,7 +6,9 @@ dotenv.config();
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5001),
-  CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
+  CLIENT_ORIGIN: z
+    .string()
+    .default('http://localhost:5173,https://client-lemon-five-45.vercel.app'),
   MONGODB_URI: z.string().default('mongodb://127.0.0.1:27017/logistics_optimizer'),
   JWT_SECRET: z.string().min(8).default('dev-logistics-optimizer-secret-key-change-me'),
   JWT_EXPIRES_IN: z.string().default('24h'),
