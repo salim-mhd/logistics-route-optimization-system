@@ -33,6 +33,6 @@ router.patch(
   validateRequest({ body: updateDeliveryStatusSchema }),
   deliveryController.updateDeliveryStatus
 );
-router.delete('/:id', authorize('ADMIN'), deliveryController.deleteDelivery);
+router.delete('/:id', authorize('ADMIN', 'DISPATCHER'), deliveryController.deleteDelivery);
 
 export default router;

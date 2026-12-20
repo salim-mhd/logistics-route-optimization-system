@@ -53,7 +53,7 @@ export const DeliveriesTab: React.FC<DeliveriesTabProps> = ({
   onError,
   onSuccess,
 }) => {
-  const { canMutate, isAdmin } = useAuth();
+  const { canMutate } = useAuth();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingDelivery, setEditingDelivery] = useState<DeliveryItem | null>(null);
@@ -239,7 +239,7 @@ export const DeliveriesTab: React.FC<DeliveriesTabProps> = ({
               <Pencil className="h-3.5 w-3.5" />
             </CommonButton>
           )}
-          {isAdmin && (
+          {canMutate && (
             <CommonButton
               size="sm"
               variant="danger-ghost"
