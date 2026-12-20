@@ -107,11 +107,16 @@ export const TrafficControlTab: React.FC<TrafficControlTabProps> = ({
         log.routeId ? `${log.routeId.sourceHub?.code}->${log.routeId.destinationHub?.code}` : '',
       render: (log) =>
         log.routeId ? (
-          <span className="inline-flex items-center gap-1 font-mono font-semibold">
-            {log.routeId.sourceHub?.code}
-            <ArrowRight className="h-3 w-3 text-text-muted" />
-            {log.routeId.destinationHub?.code}
-          </span>
+          <div className="flex flex-col">
+            <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-text-primary">
+              {log.routeId.sourceHub?.code}
+              <ArrowRight className="h-3.5 w-3.5 text-text-muted" />
+              {log.routeId.destinationHub?.code}
+            </span>
+            <span className="text-[11px] text-text-muted">
+              {log.routeId.sourceHub?.city ?? '—'} to {log.routeId.destinationHub?.city ?? '—'}
+            </span>
+          </div>
         ) : (
           <span className="text-text-muted">Deleted route</span>
         ),

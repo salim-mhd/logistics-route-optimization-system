@@ -43,11 +43,16 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
       key: 'corridor',
       header: 'Corridor',
       render: (r) => (
-        <span className="inline-flex items-center gap-1.5 font-mono font-semibold">
-          {r.sourceHub.code}
-          <ArrowRight className="h-3.5 w-3.5 text-text-muted" />
-          {r.destinationHub.code}
-        </span>
+        <div className="flex flex-col">
+          <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-text-primary">
+            {r.sourceHub.code}
+            <ArrowRight className="h-3.5 w-3.5 text-text-muted" />
+            {r.destinationHub.code}
+          </span>
+          <span className="text-[11px] text-text-muted">
+            {r.sourceHub.city} to {r.destinationHub.city}
+          </span>
+        </div>
       ),
     },
     {
