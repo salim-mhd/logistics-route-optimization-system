@@ -10,6 +10,7 @@ export interface TrafficRecalcJob {
   reason?: string;
   triggeredBy: string;
   enqueuedAt: string;
+  attempt?: number;
 }
 
 type JobProcessor = (job: TrafficRecalcJob) => Promise<void>;
@@ -25,7 +26,10 @@ class TrafficRecalcQueue {
   private processor: JobProcessor | null = null;
   private processedCount = 0;
   private failedCount = 0;
+  private retriedCount = 0;
+  private readonly maxRetries = 3;
   private pendingMemoryJobs: TrafficRecalcJob[] = [];
+  private deadLetterJobs: Array<TrafficRecalcJob & { error: string; failedAt: string }> = [];
   private processingMemory = false;
 
   registerProcessor(processor: JobProcessor): void {
@@ -66,8 +70,9 @@ class TrafficRecalcQueue {
 
       await channel.consume(queueName, async (msg: ConsumeMessage | null) => {
         if (!msg) return;
+        let job: TrafficRecalcJob | null = null;
         try {
-          const job = JSON.parse(msg.content.toString()) as TrafficRecalcJob;
+          job = JSON.parse(msg.content.toString()) as TrafficRecalcJob;
           if (this.processor) {
             await this.processor(job);
           }
@@ -79,11 +84,29 @@ class TrafficRecalcQueue {
             routeIds: job.routeIds,
           });
         } catch (err) {
-          this.failedCount++;
-          logger.error('Failed processing RabbitMQ traffic recalculation job', {
-            error: err instanceof Error ? err.message : String(err),
-          });
-          channel.nack(msg, false, false); // route to DLQ
+          const errMsg = err instanceof Error ? err.message : String(err);
+          const attempt = job?.attempt ?? 1;
+          if (job && attempt < this.maxRetries) {
+            this.retriedCount++;
+            logger.warn('Retrying RabbitMQ traffic recalculation job', {
+              jobId: job.jobId,
+              attempt: attempt + 1,
+              error: errMsg,
+            });
+            channel.ack(msg);
+            channel.sendToQueue(
+              queueName,
+              Buffer.from(JSON.stringify({ ...job, attempt: attempt + 1 })),
+              { persistent: true }
+            );
+          } else {
+            this.failedCount++;
+            logger.error('Failed processing RabbitMQ traffic recalculation job; routing to DLQ', {
+              jobId: job?.jobId,
+              error: errMsg,
+            });
+            channel.nack(msg, false, false); // route to DLQ
+          }
         }
       });
 
@@ -133,11 +156,29 @@ class TrafficRecalcQueue {
               routeIds: job.routeIds,
             });
           } catch (err) {
-            this.failedCount++;
-            logger.error('In-memory traffic recalculation job failed', {
-              jobId: job.jobId,
-              error: err instanceof Error ? err.message : String(err),
-            });
+            const errMsg = err instanceof Error ? err.message : String(err);
+            const attempt = job.attempt ?? 1;
+            if (attempt < this.maxRetries) {
+              this.retriedCount++;
+              const delayMs = 50 * Math.pow(2, attempt - 1);
+              setTimeout(() => {
+                this.pendingMemoryJobs.push({ ...job, attempt: attempt + 1 });
+                this.drainMemoryQueue();
+              }, delayMs);
+            } else {
+              this.failedCount++;
+              if (this.deadLetterJobs.length >= 100) this.deadLetterJobs.shift();
+              this.deadLetterJobs.push({
+                ...job,
+                error: errMsg,
+                failedAt: new Date().toISOString(),
+              });
+              logger.error('In-memory traffic recalculation job exhausted retries', {
+                jobId: job.jobId,
+                attempts: attempt,
+                error: errMsg,
+              });
+            }
           }
         }
       } finally {
@@ -153,7 +194,9 @@ class TrafficRecalcQueue {
       queueName: env.RABBITMQ_QUEUE_TRAFFIC,
       pendingMemoryJobs: this.pendingMemoryJobs.length,
       processedCount: this.processedCount,
+      retriedCount: this.retriedCount,
       failedCount: this.failedCount,
+      deadLetterCount: this.deadLetterJobs.length,
     };
   }
 

@@ -96,3 +96,23 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+---
+
+## Key Engineering & Reliability Highlights
+
+- **Security & RBAC:**
+  - Public self-registration (`POST /auth/register`) always assigns `VIEWER` and strips any `role` field to prevent privilege escalation.
+  - Elevated roles (`ADMIN`, `DISPATCHER`) can only be provisioned by an authenticated `ADMIN` via `POST /users`.
+  - Production startup rejects the development `JWT_SECRET` fallback.
+  - Helmet, CORS allowlist, rate limiting, Zod validation, and recursive MongoDB operator sanitization (`$` / `.` stripping) are enabled globally.
+- **Algorithms:**
+  - Shortest path via Dijkstra + binary `MinHeap` (`(distance × 0.4) + (travelTime × trafficMultiplier × 0.4) + (fuelCost × 0.2)`), skipping blocked routes, with multi-stop support.
+  - 3-color DFS cycle detection returning affected hubs.
+  - Top-K fastest routes via bounded `MaxHeap` (`O(E log K)` time, `O(K)` space).
+- **Concurrency & Background Jobs:**
+  - `recalculatePendingDeliveries()` serializes concurrent traffic recalculations via `recalcChain` and writes updates in batched `bulkWrite` chunks.
+  - `trafficRecalcQueue` supports RabbitMQ (`amqplib` durable queue + DLQ) and in-memory async fallback, both with bounded retries (`maxRetries = 3`) and exponential backoff.
+- **Real-Time & Scalability:**
+  - JWT-authenticated Socket.IO handshake + internal `eventBus` bridge.
+  - Compound, unique, and multikey MongoDB indexes + Redis `SCAN` invalidation with bounded in-memory TTL cache fallback.

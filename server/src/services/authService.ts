@@ -23,8 +23,8 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(input.password, 10);
-    // Security default: self-registered accounts default to VIEWER unless explicitly provisioned
-    const assignedRole: UserRole = input.role ?? 'VIEWER';
+    // Security: public self-registration always assigns VIEWER; elevated roles require ADMIN via /users
+    const assignedRole: UserRole = 'VIEWER';
 
     const user = await userRepository.create({
       name: input.name,

@@ -27,6 +27,7 @@ export interface UpdateDeliveryInput {
 }
 
 export class DeliveryService {
+  private recalcChain: Promise<unknown> = Promise.resolve();
   async createDelivery(input: CreateDeliveryInput) {
     const [source, destination] = await Promise.all([
       hubRepository.findByIdOrCode(input.sourceHub),
@@ -176,9 +177,30 @@ export class DeliveryService {
 
   /**
    * Recomputes optimal paths for all PENDING / REROUTED deliveries using current graph snapshot.
-   * Uses batched bulkWrite (chunks of 100) for high throughput at scale.
+   * Serialized via recalcChain so concurrent traffic updates never interleave stale snapshots,
+   * and uses batched bulkWrite (chunks of 100) for high throughput at scale.
    */
   async recalculatePendingDeliveries(batchSize = 100): Promise<{
+    totalEvaluated: number;
+    updatedCount: number;
+    reroutedCount: number;
+    unreachableCount: number;
+    updates: Array<{
+      deliveryId: string;
+      trackingCode: string;
+      previousCost: number;
+      newCost: number;
+      rerouted: boolean;
+      unreachable: boolean;
+      pathCodes: string[];
+    }>;
+  }> {
+    const run = this.recalcChain.then(() => this.executeRecalculation(batchSize));
+    this.recalcChain = run.catch(() => undefined);
+    return run;
+  }
+
+  private async executeRecalculation(batchSize = 100): Promise<{
     totalEvaluated: number;
     updatedCount: number;
     reroutedCount: number;
